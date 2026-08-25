@@ -1,0 +1,72 @@
+# Secrets and local environment variables
+.env
+.env.*
+!.env.example
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+conda-env/
+
+# Packaging and build outputs
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# IDE and editor settings
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Gradio local state/cache
+.gradio/
+gradio_cached_examples/
+flagged/
+
+# Runtime logs and temporary files
+*.log
+*.tmp
+*.temp
+tmp/
+temp/
+
+# Generated RAG artifacts and vector indexes
+output/
+output_files/
+*.index
+*.faiss
+*.npy
+*.npz
+
+# Local knowledge-base documents and generated metadata
+# Keep the directory structure with a tracked .gitkeep if desired.
+knowledge_bases/**
+!knowledge_bases/.gitkeep
+!knowledge_bases/*/.gitkeep
+
+# Local test/reference documents (may be copyrighted or sensitive)
+测试PDF/
+*.pdf
+
+# Local legacy/generated knowledge-base text
+knowledge_base.txt
+
