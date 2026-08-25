@@ -149,7 +149,7 @@ llm_api_key = os.environ.get("DASHSCOPE_API_KEY", "")
 
 ```powershell
 conda activate medical_rag
-cd D:\咕泡科技\medical_rag\RagHop
+cd D:\1\medical_rag\RagHop
 python rag.py
 ```
 
@@ -230,79 +230,6 @@ demo.launch(
 
 更换 Embedding 模型或向量维度后，必须重新构建所有 FAISS 索引，否则查询向量维度可能与索引不一致。
 
-## Gradio 6 聊天消息兼容问题（已修复）
-
-### 报错内容
-
-```text
-gradio.exceptions.Error: Data incompatible with messages format.
-Each message should be a dictionary with 'role' and 'content' keys
-or a ChatMessage object.
-```
-
-### 原因
-
-当前环境安装的是 Gradio 6.19.0。`gr.Chatbot` 使用 messages 数据格式，每条消息应类似：
-
-```python
-[
-    {"role": "user", "content": "用户问题"},
-    {"role": "assistant", "content": "模型回答"},
-]
-```
-
-但 `rag.py` 的 `process_and_update_chat()` 仍使用旧版二元列表：
-
-```python
-chat_history.append([question, "正在思考..."])
-```
-
-函数第一次 `yield` 时，Gradio 就会检查 `chatbot` 输出格式并抛出异常，所以错误通常发生在真正的 RAG/LLM 流程之前。
-
-### 项目采用的修复
-
-项目已经把 Gradio 展示历史和传给模型的对话历史统一迁移成 messages 格式，包括：
-
-- 添加用户消息和助手占位消息时使用 `role/content` 字典。
-- 更新回答时修改最后一条 assistant 消息的 `content`。
-- 构造最近三轮上下文时按 messages 格式读取。
-- 清空历史时继续返回空列表。
-
-不要只修改 `gr.Chatbot` 声明；回调函数、状态和历史上下文解析必须一起修改，否则可能解决前端格式错误后又在后端历史解析处报错。
-
-临时降级 Gradio 只能作为短期兼容手段。由于当前 `requirements.txt` 只写了 `gradio` 而没有版本约束，重新安装环境时会再次获取新版，因此长期建议迁移代码并锁定依赖版本。
-
-## 其他启动警告说明
-
-### `theme, css` 参数迁移警告
-
-```text
-The parameters have been moved from the Blocks constructor to the launch() method in Gradio 6.0
-```
-
-这是 Gradio 6 的 API 迁移警告，不是提问失败的直接原因。应按当前 Gradio API 将主题和 CSS 参数从 `gr.Blocks(...)` 调整到 `launch(...)` 支持的位置。
-
-### `<script>` 不执行警告
-
-项目把 JavaScript 放进了 `gr.HTML`。Gradio 6 不会执行通过 `innerHTML` 插入的 `<script>`，因此自动切换标签页的脚本不会生效，但不会阻止普通问答。应改用 Gradio 支持的 `head` 或 `js_on_load` 机制。
-
-### 无法创建 share link
-
-```text
-Could not create share link. Missing file: ...frpc_windows_amd64_v0.3
-```
-
-这表示 Gradio 没能下载公网隧道程序，只影响 `share=True` 的公网临时链接，不影响本地服务。若不需要公网分享，改为：
-
-```python
-demo.launch(server_name="127.0.0.1", server_port=7860, share=False)
-```
-
-若确实需要公网链接，可按终端提示手动下载对应 frpc 文件并放入指定缓存目录，同时检查网络代理和杀毒软件拦截情况。
-
-### Starlette 422 弃用警告
-
-这是依赖库内部的弃用提示，不是当前提问失败的根因。升级到彼此兼容的 Gradio、Starlette/FastAPI 版本后通常会消失；不要仅为消除警告盲目升级所有依赖。
 
 ## 常见问题
 
@@ -334,7 +261,6 @@ demo.launch(server_name="127.0.0.1", server_port=7860, share=False)
 
 ## 已知限制与后续改进
 
-- API Key 和搜索 Cookie 不应硬编码在源码中。
 - 上传文件时索引主要基于本次上传内容重建，需要完善增量更新或全量重建策略。
 - 不同文件的分块 ID 可能重复，应引入知识库名、文件名或 UUID。
 - 元数据缺少文件名、页码等出处字段，回答暂时不能提供可靠引用。
@@ -344,15 +270,4 @@ demo.launch(server_name="127.0.0.1", server_port=7860, share=False)
 - 项目缺少自动化测试、日志分级、请求超时和稳定的依赖锁定。
 - 当前属于医疗信息辅助原型，生产使用前需要增加权限、审计、隐私保护、内容安全与医疗风险提示。
 
-## 建议的开发顺序
 
-1. 撤销源码中暴露过的密钥，并改用环境变量。
-2. 完成 Gradio 6 messages 格式迁移，恢复问答功能。
-3. 关闭 `share=True`，先完成本地测试。
-4. 为依赖增加经过验证的版本约束。
-5. 修复增量入库、分块唯一 ID 和来源元数据。
-6. 增加检索测试、API 异常测试和最小端到端测试。
-
-## License
-
-项目当前没有提供许可证文件。在公开发布或允许他人使用前，请补充明确的开源或商业许可证，并确认知识库文档的版权和使用权限。
